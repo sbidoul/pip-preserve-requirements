@@ -203,6 +203,23 @@ def test_tag_requirements_file_basic(
     )
 
 
+def test_tag_requirements_file_preserves_indented_comments(tmp_path: Path) -> None:
+    requirements_file_path = tmp_path / "requirements.txt"
+    content = (
+        "  # Optional dependencies\n"
+        "pkga==1.0 # pinned\n"
+        f"\t# git+https://github.com/OCA/mis-builder@{SHA}\n"
+    )
+    requirements_file_path.write_text(content, encoding="utf-8")
+    tag_requirements_file(
+        requirements_file_path,
+        [],
+        Cache(tmp_path),
+        TagNameFactory("ppr-", match_any_tag=False),
+    )
+    assert requirements_file_path.read_text(encoding="utf-8") == content
+
+
 def test_tag_requirements_file_private_vault(tmp_path: Path) -> None:
     requirements_file_path = tmp_path / "requirements.txt"
     requirements_file_path.write_text(
