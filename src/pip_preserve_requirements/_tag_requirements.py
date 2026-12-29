@@ -9,6 +9,7 @@ from pathlib import Path
 from pip_requirements_parser import (  # type: ignore[import-untyped]
     Link,
     RequirementsFile,
+    get_file_content,
 )
 
 from ._cache import Cache
@@ -119,6 +120,14 @@ def tag_requirements_file(
     vcs_registry: VcsRegistry = vcs_registry,
 ) -> None:
     requirements_file = RequirementsFile.from_file(requirements_file_path)
+    if requirements_file.comments:
+        # The parser strips indentation and may drop blank lines when dumping.
+        # Restore standalone comments by source line, leaving inline ones alone.
+        lines = get_file_content(str(requirements_file_path)).splitlines()
+        for comment in requirements_file.comments:
+            line = lines[comment.line_number - 1]
+            if line.lstrip().startswith("#"):
+                comment.line = line
     for requirement in requirements_file.requirements:
         if not requirement.link:
             continue
